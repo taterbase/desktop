@@ -26,6 +26,14 @@ export class ZenGlanceChild extends JSWindowActorChild {
     return !(event.ctrlKey ^ event.altKey ^ event.shiftKey ^ event.metaKey);
   }
 
+  #hasNoKeyModifiers(event) {
+    return !event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey;
+  }
+
+  #isModifierActivationMethod(activationMethod) {
+    return ["ctrl", "alt", "shift", "meta"].includes(activationMethod);
+  }
+
   #openGlance(target) {
     let url = target.href;
     // Add domain to relative URLs
@@ -88,15 +96,23 @@ export class ZenGlanceChild extends JSWindowActorChild {
 
   on_click(event) {
     const { target } = this.#getTargetFromEvent(event);
+    const activationMethod = this.#activationMethod;
+
+    // Middle click is handled in auxclick to avoid opening a regular background tab.
+    if (activationMethod === "middle") {
+      return;
+    }
+
     if (
       event.button !== 0 ||
       !target ||
       event.defaultPrevented ||
+      !this.#isModifierActivationMethod(activationMethod) ||
       this.#ensureOnlyKeyModifiers(event)
     ) {
       return;
     }
-    const activationMethod = this.#activationMethod;
+
     if (activationMethod === "ctrl" && !event.ctrlKey) {
       return;
     } else if (activationMethod === "alt" && !event.altKey) {
@@ -106,6 +122,24 @@ export class ZenGlanceChild extends JSWindowActorChild {
     } else if (activationMethod === "meta" && !event.metaKey) {
       return;
     }
+    event.preventDefault();
+    event.stopPropagation();
+    this.#openGlance(target);
+  }
+
+  on_auxclick(event) {
+    const { target } = this.#getTargetFromEvent(event);
+
+    if (
+      this.#activationMethod !== "middle" ||
+      event.button !== 1 ||
+      !target ||
+      event.defaultPrevented ||
+      !this.#hasNoKeyModifiers(event)
+    ) {
+      return;
+    }
+
     event.preventDefault();
     event.stopPropagation();
     this.#openGlance(target);

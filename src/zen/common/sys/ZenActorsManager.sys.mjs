@@ -51,6 +51,9 @@ let JSWINDOWACTORS = {
         click: {
           capture: true,
         },
+        auxclick: {
+          capture: true,
+        },
       },
     },
     allFrames: true,
